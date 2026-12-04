@@ -1,0 +1,68 @@
+{
+  "service": "nighttutor",
+  "title": "职业夜校实训课负反馈召回",
+  "actor": "成人夜校教务排课运营",
+  "mode": "feedback",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18255,
+    "endpoint": "/api/v1/courses"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "NIGHTTUTOR_DB_PATH",
+    "default_path": "data/nighttutor_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "skill_track",
+    "metric_name": "dropoff_penalty",
+    "metric_unit": "ratio",
+    "alt_unit": "pct",
+    "alt_scale": 0.01,
+    "result_field": "course_slate"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "course_intent",
+      "title": "实训技能词条解析",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "curriculum_store",
+      "title": "开课目录增量发布",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "seat_cutoff_gate",
+      "title": "满班与停开拦截校验",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "class_recall",
+      "title": "工种与校区双路召回",
+      "entry": "courses"
+    },
+    {
+      "id": "M5",
+      "package": "feedback_decay",
+      "title": "退选负反馈指数衰减",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "coldstart_reranker",
+      "title": "冷启保护与降权重排",
+      "entry": "courses"
+    },
+    {
+      "id": "M7",
+      "package": "enrollment_receipt",
+      "title": "课表回执与反馈追溯",
+      "entry": "receipt/feedback"
+    }
+  ]
+}

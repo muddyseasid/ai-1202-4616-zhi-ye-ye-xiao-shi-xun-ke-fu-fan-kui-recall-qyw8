@@ -1,0 +1,69 @@
+{
+  "service": "nighttutor",
+  "dirty_batch_id": "ngt-dirty-batch-01",
+  "valid_batch_id": "ngt-valid-batch-01",
+  "normal_query": {
+    "text": "电工晚班实操 考证",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "dirty_query": {
+    "text": "电工晚班实操́ ＰＬＣ",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "zero_query": {
+    "text": "古典竖琴高级演奏夜校",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "stage_valid_rows": [
+    {
+      "item_id": "NGT-1606",
+      "title": "低压电工接线与仪表实训晚班 新区周末补训",
+      "zone": "电工运维",
+      "code": "ELC-NEW-06",
+      "tags": [
+        "低压电工接线与仪表实训晚班",
+        "新开课",
+        "考证",
+        "接线"
+      ],
+      "base_metric": 0.02,
+      "base_score": 0.89,
+      "exposure_pos": 4,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "stage_rows": [
+    {
+      "item_id": "NGT-1606",
+      "title": "低压电工接线与仪表实训晚班 新区周末补训",
+      "zone": "电工运维",
+      "code": "ELC-NEW-06",
+      "tags": [
+        "低压电工接线与仪表实训晚班",
+        "新开课",
+        "考证",
+        "接线"
+      ],
+      "base_metric": 0.02,
+      "base_score": 0.89,
+      "exposure_pos": 4,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "",
+      "title": "缺学时脏课程",
+      "zone": "电工运维",
+      "code": "",
+      "tags": [],
+      "base_metric": -0.5,
+      "base_score": 0.2
+    }
+  ]
+}

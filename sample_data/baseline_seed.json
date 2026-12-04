@@ -1,0 +1,175 @@
+{
+  "service": "nighttutor",
+  "domain_label": "职业夜校技能实训课",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "N-01",
+      "source": "电工晚班实操",
+      "canonical": "低压电工接线与仪表实训晚班",
+      "priority": 24,
+      "equiv_group": "night-elec",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "N-02",
+      "source": "电工晚班实操",
+      "canonical": "家装软装配色体验课",
+      "priority": 4,
+      "equiv_group": "night-decor",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "N-03",
+      "source": "数控编程夜课",
+      "canonical": "三轴加工中心G代码实训晚班",
+      "priority": 20,
+      "equiv_group": "night-cnc",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "NGT-1601",
+      "title": "低压电工接线与仪表实训晚班 城东实训室",
+      "zone": "电工运维",
+      "code": "ELC-EAST-01",
+      "tags": [
+        "低压电工接线与仪表实训晚班",
+        "接线",
+        "仪表",
+        "考证"
+      ],
+      "base_metric": 0.42,
+      "base_score": 0.94,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "NGT-1602",
+      "title": "低压电工接线与仪表实训晚班 城西新开小班",
+      "zone": "电工运维",
+      "code": "ELC-WEST-NEW",
+      "tags": [
+        "低压电工接线与仪表实训晚班",
+        "小班",
+        "新开课",
+        "考证"
+      ],
+      "base_metric": 0.04,
+      "base_score": 0.85,
+      "exposure_pos": 5,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "NGT-1603",
+      "title": "低压电工接线与仪表实训晚班 工业园PLC班",
+      "zone": "自动控制",
+      "code": "ELC-PLC-03",
+      "tags": [
+        "低压电工接线与仪表实训晚班",
+        "PLC",
+        "接线",
+        "新开课"
+      ],
+      "base_metric": 0.08,
+      "base_score": 0.88,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "NGT-1604",
+      "title": "低压电工接线与仪表实训晚班 满班停招期次",
+      "zone": "电工运维",
+      "code": "ELC-FULL",
+      "tags": [
+        "低压电工接线与仪表实训晚班",
+        "满班"
+      ],
+      "base_metric": 0.05,
+      "base_score": 0.96,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "NGT-1605",
+      "title": "三轴加工中心G代码实训晚班 城南车间",
+      "zone": "数控加工",
+      "code": "CNC-SOUTH-05",
+      "tags": [
+        "三轴加工中心G代码实训晚班",
+        "数控",
+        "考证"
+      ],
+      "base_metric": 0.09,
+      "base_score": 0.84,
+      "exposure_pos": 4,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "NGT-1604",
+      "reason": "CLASS_SEATS_EXHAUSTED",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "NGT-1601",
+      "value": 0.52,
+      "unit": "ratio",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T08:00:00Z",
+      "ingested_at": "2026-12-02T08:05:00Z"
+    },
+    {
+      "item_id": "NGT-1602",
+      "value": 3.0,
+      "unit": "pct",
+      "schema_ver": "v1",
+      "sampled_at": "2026-12-01T20:00:00Z",
+      "ingested_at": "2026-12-01T20:03:00Z"
+    },
+    {
+      "item_id": "NGT-1602",
+      "value": 0.88,
+      "unit": "ratio",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T20:00:00Z",
+      "ingested_at": "2026-12-02T20:05:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "电工晚班实操 考证",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "dirty": {
+      "text": "电工晚班实操́ ＰＬＣ",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "古典竖琴高级演奏夜校",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}
