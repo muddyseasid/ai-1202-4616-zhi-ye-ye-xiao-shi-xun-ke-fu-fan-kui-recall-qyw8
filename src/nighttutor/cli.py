@@ -66,6 +66,31 @@ def build_ngt_parser() -> argparse.ArgumentParser:
     p_query.add_argument("--layer", default="", help="互斥实验层名")
     p_query.add_argument("--history", action="append", default=[], help="多轮会话历史上下文（可多次传入）")
     p_query.add_argument("--export-receipt", default=None, help="原子导出回执 JSON 文件路径")
+    p_query.add_argument(
+        "--protection-compare",
+        action="store_true",
+        help="用同一请求额外输出保护前/保护后两份课表结果",
+    )
+
+    p_exp_state = sub.add_parser("experiment-state", help="查看实验分流状态、状态纪元与护栏配置")
+    p_exp_state.add_argument("--at", default="2026-12-02T10:00:00Z", help="评估时间戳（保留参数兼容）")
+
+    p_guard = sub.add_parser("guardrail-evaluate", help="按到达口径评估 SRM 偏斜与试验组退选护栏（只读）")
+    p_guard.add_argument("--at", default="2026-12-02T20:00:00Z", help="评估时间戳（ISO-8601 UTC）")
+    p_guard.add_argument("--srm-chi2-threshold", type=float, default=None, help="SRM 卡方阈值")
+    p_guard.add_argument("--dropoff-rate-limit", type=float, default=None, help="试验组退选率上限")
+    p_guard.add_argument("--apply", action="store_true", help="命中护栏时落自动熔断状态")
+
+    p_prot = sub.add_parser("protection-eval", help="评估新课保护期窗口、风险压制与复位样本盘点")
+    p_prot.add_argument("--at", default="2026-12-02T10:00:00Z", help="评估时间戳（ISO-8601 UTC）")
+    p_prot.add_argument("--user-id", default=None, help="访问授权用户标识")
+
+    p_btrip = sub.add_parser("breaker-trip", help="手工触发实验熔断（推进状态纪元，旧回执失效）")
+    p_btrip.add_argument("--reason", default="NGT_CLI_MANUAL_TRIP", help="熔断原因")
+    p_btrip.add_argument("--at", default="2026-12-02T11:20:00Z", help="操作时间戳")
+
+    p_breset = sub.add_parser("breaker-reset", help="复位实验熔断并输出保护期复位评估（推进状态纪元）")
+    p_breset.add_argument("--at", default="2026-12-02T11:25:00Z", help="操作时间戳")
 
     p_dirty = sub.add_parser("demo-dirty", help="演练脏查询退化、零结果轨迹与坏行隔离暂存")
     p_dirty.add_argument("--bundle", default=None, help="脏数据演练包 JSON 路径")
@@ -153,8 +178,40 @@ def run_ngt_cli(argv: Optional[Sequence[str]] = None) -> int:
                 layer=ns.layer,
                 history=ns.history or None,
                 export_receipt_path=export_path,
+                protection_compare=bool(getattr(ns, "protection_compare", False)),
             )
             _print_ngt_json(out)
+            return 0
+
+        if ns.command == "experiment-state":
+            _print_ngt_json(pipe.read_ngt_experiment_state())
+            return 0
+
+        if ns.command == "guardrail-evaluate":
+            overrides: Dict[str, Any] = {}
+            if ns.srm_chi2_threshold is not None:
+                overrides["srm_chi2_threshold"] = ns.srm_chi2_threshold
+            if ns.dropoff_rate_limit is not None:
+                overrides["treatment_dropoff_rate_limit"] = ns.dropoff_rate_limit
+            _print_ngt_json(
+                pipe.evaluate_ngt_guardrail(
+                    at=ns.at,
+                    overrides=overrides or None,
+                    apply=bool(ns.apply),
+                )
+            )
+            return 0
+
+        if ns.command == "protection-eval":
+            _print_ngt_json(pipe.evaluate_ngt_protection(at=ns.at, user_id=ns.user_id))
+            return 0
+
+        if ns.command == "breaker-trip":
+            _print_ngt_json(pipe.trip_ngt_breaker(ns.reason, ns.at))
+            return 0
+
+        if ns.command == "breaker-reset":
+            _print_ngt_json(pipe.reset_ngt_breaker(ns.at))
             return 0
 
         if ns.command == "demo-dirty":

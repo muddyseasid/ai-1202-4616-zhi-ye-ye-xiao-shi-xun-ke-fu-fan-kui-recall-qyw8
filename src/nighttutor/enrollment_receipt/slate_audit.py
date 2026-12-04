@@ -7,9 +7,20 @@ from typing import Dict, List, Sequence
 from nighttutor.enrollment_receipt.contracts import NightCourseEditionVector, NightCourseReceiptCheck
 
 
-def ngt_compute_edition_digest(ngt_editions: NightCourseEditionVector, ngt_iids: Sequence[str], ngt_outc: str) -> str:
+def ngt_compute_edition_digest(
+    ngt_editions: NightCourseEditionVector,
+    ngt_iids: Sequence[str],
+    ngt_outc: str,
+    ngt_state_epoch: int = 0,
+) -> str:
     ngt_body = json.dumps(
-        {"editions": ngt_editions.serialize_ngt_editions(), "items": list(ngt_iids), "outcome": ngt_outc, "pkg": "nighttutor"},
+        {
+            "editions": ngt_editions.serialize_ngt_editions(),
+            "items": list(ngt_iids),
+            "outcome": ngt_outc,
+            "state_epoch": int(ngt_state_epoch),
+            "pkg": "nighttutor",
+        },
         sort_keys=True,
         ensure_ascii=False,
     )

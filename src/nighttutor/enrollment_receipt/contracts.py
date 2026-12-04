@@ -28,6 +28,7 @@ class EnrollReceipt:
     ngt_edition_digest: str
     ngt_item_ids: Tuple[str, ...] = field(default_factory=tuple)
     ngt_feedback_cnt: int = 0
+    ngt_state_epoch: int = 0
 
     def serialize_ngt_receipt(self) -> Dict[str, Any]:
         return {
@@ -39,6 +40,7 @@ class EnrollReceipt:
             "edition_digest": self.ngt_edition_digest,
             "item_ids": list(self.ngt_item_ids),
             "feedback_count": self.ngt_feedback_cnt,
+            "state_epoch": self.ngt_state_epoch,
         }
 
 
@@ -50,6 +52,8 @@ class NightCourseReceiptCheck:
     ngt_mismatched: Tuple[str, ...] = field(default_factory=tuple)
     ngt_bound_ed: Dict[str, int] = field(default_factory=dict)
     ngt_live_ed: Dict[str, int] = field(default_factory=dict)
+    ngt_bound_state_epoch: int = 0
+    ngt_live_state_epoch: int = 0
 
     def serialize_ngt_check(self) -> Dict[str, Any]:
         return {
@@ -59,4 +63,6 @@ class NightCourseReceiptCheck:
             "mismatched_slots": list(self.ngt_mismatched),
             "bound_editions": dict(self.ngt_bound_ed),
             "live_editions": dict(self.ngt_live_ed),
+            "bound_state_epoch": self.ngt_bound_state_epoch,
+            "live_state_epoch": self.ngt_live_state_epoch,
         }

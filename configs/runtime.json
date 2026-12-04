@@ -63,6 +63,22 @@
       "package": "enrollment_receipt",
       "title": "课表回执与反馈追溯",
       "entry": "receipt/feedback"
+    },
+    {
+      "id": "M8",
+      "package": "experiment_guard",
+      "title": "实验护栏与新课保护期",
+      "entry": "courses/experiment/breaker/protection"
     }
-  ]
+  ],
+  "experiment_guard": {
+    "config_file": "configs/experiment_guard.json",
+    "srm_chi2_threshold": 3.841458820694124,
+    "treatment_dropoff_rate_limit": 0.2,
+    "protection_days": 14,
+    "protection_risk_amp": 2.0,
+    "protection_risk_suppress_threshold": 0.15,
+    "original_arms": ["control", "treatment"],
+    "protection_cohort_arms": ["protection", "protected", "new_protect", "new_protection", "coldstart", "explore"]
+  }
 }

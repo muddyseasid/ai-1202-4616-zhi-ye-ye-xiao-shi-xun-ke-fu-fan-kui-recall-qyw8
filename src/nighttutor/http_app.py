@@ -20,6 +20,7 @@ NGT_ROUTES: Tuple[Dict[str, str], ...] = (
     {"method": "GET", "path": "/api/v1/editions", "summary": "查询词典、目录、限制与遥测世代"},
     {"method": "GET", "path": "/api/v1/courses", "summary": "按查询参数执行职业夜校实训课负反馈召回"},
     {"method": "POST", "path": "/api/v1/courses", "summary": "按 JSON 请求体执行职业夜校实训课负反馈召回"},
+    {"method": "GET|POST", "path": "/api/v1/protection/compare", "summary": "用同一选课请求返回保护期前/后两份课表对比"},
     {"method": "GET", "path": "/api/v1/lexicon", "summary": "列出当前词典规则"},
     {"method": "POST", "path": "/api/v1/lexicon", "summary": "新增或更新词典规则并推进世代"},
     {"method": "GET", "path": "/api/v1/catalog", "summary": "列出在线主目录记录"},
@@ -29,11 +30,60 @@ NGT_ROUTES: Tuple[Dict[str, str], ...] = (
     {"method": "POST", "path": "/api/v1/restrictions", "summary": "设置或解除禁售/停权约束"},
     {"method": "POST", "path": "/api/v1/grants", "summary": "更新或撤销会话/文档访问授权"},
     {"method": "POST", "path": "/api/v1/telemetry", "summary": "写入双时点遥测或实验指标读数"},
+    {"method": "GET", "path": "/api/v1/experiment/state", "summary": "查询原实验分流状态、状态纪元与护栏配置"},
+    {"method": "POST", "path": "/api/v1/experiment/guardrail/evaluate", "summary": "按到达口径评估 SRM 与试验组退选护栏（可选择落熔断）"},
+    {"method": "POST", "path": "/api/v1/experiment/reset", "summary": "复位实验熔断并执行新课保护期复位评估（旧回执失效）"},
+    {"method": "POST", "path": "/api/v1/protection/evaluate", "summary": "评估新课保护期窗口、风险压制与复位样本盘点"},
+    {"method": "POST", "path": "/api/v1/protection/reset", "summary": "复位熔断并返回保护期空样本评估（/api/v1/breaker/reset 别名）"},
     {"method": "POST", "path": "/api/v1/breaker/trip", "summary": "手工触发保护熔断"},
-    {"method": "POST", "path": "/api/v1/breaker/reset", "summary": "重置保护熔断开关"},
-    {"method": "GET", "path": "/api/v1/receipts/<receipt_id>", "summary": "核验历史回执是否仍与在线世代一致"},
+    {"method": "POST", "path": "/api/v1/breaker/reset", "summary": "重置保护熔断开关并执行保护期复位评估"},
+    {"method": "GET", "path": "/api/v1/receipts/<receipt_id>", "summary": "核验历史回执是否仍与在线世代/状态纪元一致"},
     {"method": "POST", "path": "/api/v1/receipts/<receipt_id>/feedback", "summary": "提交绑定回执的业务反馈（陈旧回执返回 409）"},
 )
+
+
+def _ngt_truthy(value: Optional[str]) -> bool:
+    return str(value or "").strip().lower() in {"1", "true", "yes", "on", "y"}
+
+
+def _ngt_wants_protection_compare(body: Dict[str, Any], qs: Dict[str, List[str]]) -> bool:
+    """同一请求查看保护前后课表的开关：兼容多种参数命名。"""
+    if bool(body.get("protection_compare", body.get("compare_protection", False))):
+        return True
+    compare_mode = str(body.get("compare", body.get("view", "")) or "").strip().lower()
+    if compare_mode in {"protection", "protection_compare", "before_after", "protect", "protection_before_after"}:
+        return True
+    q_flag = qs.get("protection_compare", qs.get("compare_protection", [""]))[0]
+    if _ngt_truthy(q_flag):
+        return True
+    q_mode = qs.get("compare", qs.get("view", [""]))[0].strip().lower()
+    return q_mode in {"protection", "protection_compare", "before_after", "protect", "protection_before_after"}
+
+
+def _ngt_guardrail_overrides(body: Dict[str, Any]) -> Dict[str, Any]:
+    overrides: Dict[str, Any] = {}
+    nested = body.get("guardrail")
+    if isinstance(nested, dict):
+        for key in (
+            "srm_chi2_threshold",
+            "chi2_threshold",
+            "treatment_dropoff_rate_limit",
+            "dropoff_rate_limit",
+            "ngt_dropoff_limit",
+            "min_arm_exposures",
+        ):
+            if key in nested and nested[key] is not None:
+                overrides[key] = nested[key]
+    for body_key, out_key in (
+        ("srm_chi2_threshold", "srm_chi2_threshold"),
+        ("chi2_threshold", "srm_chi2_threshold"),
+        ("dropoff_rate_limit", "treatment_dropoff_rate_limit"),
+        ("treatment_dropoff_rate_limit", "treatment_dropoff_rate_limit"),
+        ("min_arm_exposures", "min_arm_exposures"),
+    ):
+        if body.get(body_key) is not None:
+            overrides[out_key] = body[body_key]
+    return overrides
 
 
 class NightCourseHttpServer(ThreadingHTTPServer):
@@ -90,6 +140,10 @@ class NightCourseRequestHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         route = parsed.path.rstrip("/") or "/"
         qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+        if route == "/api/v1/protection/compare":
+            # 同一选课请求的保护前后对比入口：复用 /api/v1/courses 并强制开启对比视图。
+            route = "/api/v1/courses"
+            qs.setdefault("protection_compare", ["1"])
 
         if route == "/healthz":
             status = self._pipe.read_ngt_status()
@@ -113,6 +167,7 @@ class NightCourseRequestHandler(BaseHTTPRequestHandler):
                     "editions": status["editions"],
                     "active_schema": status["active_schema"],
                     "breaker_tripped": status["breaker_tripped"],
+                    "experiment": status["experiment"],
                 },
             )
             return
@@ -142,6 +197,21 @@ class NightCourseRequestHandler(BaseHTTPRequestHandler):
                 limit = max(1, min(20, int(qs.get("limit", ["5"])[0])))
             except ValueError:
                 limit = 5
+            compare_flag = _ngt_wants_protection_compare({}, qs)
+            overrides: Dict[str, Any] = {}
+            for q_key, out_key in (
+                ("srm_chi2_threshold", "srm_chi2_threshold"),
+                ("chi2_threshold", "srm_chi2_threshold"),
+                ("dropoff_rate_limit", "treatment_dropoff_rate_limit"),
+                ("treatment_dropoff_rate_limit", "treatment_dropoff_rate_limit"),
+                ("min_arm_exposures", "min_arm_exposures"),
+            ):
+                q_val = qs.get(q_key, [""])[0]
+                if q_val:
+                    try:
+                        overrides[out_key] = int(q_val) if out_key == "min_arm_exposures" else float(q_val)
+                    except ValueError:
+                        pass
             result = self._pipe.execute_ngt_query(
                 query_text=q_text,
                 at=at,
@@ -150,8 +220,20 @@ class NightCourseRequestHandler(BaseHTTPRequestHandler):
                 user_id=user_id,
                 subject_id=subject_id,
                 layer=layer,
+                protection_compare=compare_flag,
+                guardrail_overrides=overrides or None,
             )
             self._send_ngt_json(HTTPStatus.OK, result)
+            return
+
+        if route == "/api/v1/experiment/state":
+            self._send_ngt_json(HTTPStatus.OK, self._pipe.read_ngt_experiment_state())
+            return
+
+        if route == "/api/v1/protection/evaluate":
+            at = qs.get("at", ["2026-12-02T10:00:00Z"])[0] or "2026-12-02T10:00:00Z"
+            user_id = qs.get("user_id", [""])[0] or None
+            self._send_ngt_json(HTTPStatus.OK, self._pipe.evaluate_ngt_protection(at, user_id))
             return
 
         if route.startswith("/api/v1/receipts/"):
@@ -180,6 +262,10 @@ class NightCourseRequestHandler(BaseHTTPRequestHandler):
 
         at = str(body.get("at", "2026-12-02T10:00:00Z"))
         try:
+            if route == "/api/v1/protection/compare":
+                # 同一选课请求的保护前后对比入口：复用 /api/v1/courses 并强制开启对比视图。
+                route = "/api/v1/courses"
+                body["protection_compare"] = True
             if route == "/api/v1/courses":
                 hist_raw = body.get("history")
                 hist_list: Optional[List[str]] = [str(x) for x in hist_raw] if isinstance(hist_raw, list) else None
@@ -192,7 +278,31 @@ class NightCourseRequestHandler(BaseHTTPRequestHandler):
                     subject_id=str(body.get("subject_id", "")),
                     layer=str(body.get("layer", "")),
                     history=hist_list,
+                    protection_compare=_ngt_wants_protection_compare(body, {}),
+                    guardrail_overrides=_ngt_guardrail_overrides(body) or None,
                 )
+                self._send_ngt_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/experiment/guardrail/evaluate":
+                res = self._pipe.evaluate_ngt_guardrail(
+                    at=at,
+                    overrides=_ngt_guardrail_overrides(body) or None,
+                    apply=bool(body.get("apply", False)),
+                )
+                self._send_ngt_json(HTTPStatus.OK, res)
+                return
+
+            if route == "/api/v1/protection/evaluate":
+                res = self._pipe.evaluate_ngt_protection(
+                    at=at,
+                    user_id=str(body["user_id"]) if body.get("user_id") else None,
+                )
+                self._send_ngt_json(HTTPStatus.OK, res)
+                return
+
+            if route in ("/api/v1/experiment/reset", "/api/v1/protection/reset"):
+                res = self._pipe.reset_ngt_breaker(at=at)
                 self._send_ngt_json(HTTPStatus.OK, res)
                 return
 

@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Any, Dict
+from typing import Any, Dict, Tuple
 
 
 @dataclass(frozen=True)
@@ -61,16 +61,28 @@ class NightCourseGuardrailSummary:
     ngt_fail_rate: float = 0.0
     ngt_breached: bool = False
     ngt_breach_msg: str = ""
+    ngt_ctrl_fail: int = 0
+    ngt_protection_n: int = 0
+    ngt_protection_fail: int = 0
+    ngt_late_excluded: int = 0
+    ngt_ratio_skew: float = 0.0
+    ngt_reason_codes: Tuple[str, ...] = field(default_factory=tuple)
 
     def serialize_ngt_guardrail(self) -> Dict[str, Any]:
         return {
             "control_exposures": self.ngt_ctrl_n,
             "treatment_exposures": self.ngt_trt_n,
             "treatment_failures": self.ngt_trt_fail,
+            "control_failures": self.ngt_ctrl_fail,
             "srm_chi2": round(self.ngt_chi2, 6),
+            "ratio_skew": round(self.ngt_ratio_skew, 6),
             "failure_rate": round(self.ngt_fail_rate, 6),
+            "protection_exposures": self.ngt_protection_n,
+            "protection_failures": self.ngt_protection_fail,
+            "late_samples_excluded": self.ngt_late_excluded,
             "breached": self.ngt_breached,
             "breach_reason": self.ngt_breach_msg,
+            "reason_codes": list(self.ngt_reason_codes),
         }
 
 

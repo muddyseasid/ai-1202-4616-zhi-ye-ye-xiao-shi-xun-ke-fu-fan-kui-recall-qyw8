@@ -1,0 +1,10 @@
+{
+  "srm_chi2_threshold": 3.841458820694124,
+  "treatment_dropoff_rate_limit": 0.2,
+  "min_arm_exposures": 1,
+  "protection_days": 14,
+  "protection_risk_amp": 2.0,
+  "protection_risk_suppress_threshold": 0.15,
+  "protection_anchor": "2026-12-01T00:00:00Z",
+  "arm_assignment_seed_salt": "nighttutor-experiment"
+}

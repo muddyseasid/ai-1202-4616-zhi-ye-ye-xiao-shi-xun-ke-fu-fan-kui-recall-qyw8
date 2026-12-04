@@ -105,7 +105,8 @@ def _build_ngt_schema_statements() -> Tuple[str, ...]:
             ngt_editions_json TEXT NOT NULL,
             ngt_edition_digest TEXT NOT NULL,
             ngt_result_ids_json TEXT NOT NULL,
-            ngt_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            ngt_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            ngt_state_epoch INTEGER NOT NULL DEFAULT 0
         )
         """,
         """
@@ -145,11 +146,23 @@ class NightSchoolLedger:
         with self._ngt_conn:
             for ddl_sql in _build_ngt_schema_statements():
                 self._ngt_conn.execute(ddl_sql)
+            self._migrate_ngt_schema()
             for slot_name in NGT_EDITION_SLOTS:
                 self._ngt_conn.execute(
                     "INSERT OR IGNORE INTO ngt_edition_ledger (ngt_domain_slot, ngt_generation, ngt_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _migrate_ngt_schema(self) -> None:
+        """对早期快照数据库做幂等列迁移（回执绑定实验状态纪元）。"""
+        ngt_cols = {
+            str(row[1])
+            for row in self._ngt_conn.execute("PRAGMA table_info(ngt_issued_receipts)").fetchall()
+        }
+        if "ngt_state_epoch" not in ngt_cols:
+            self._ngt_conn.execute(
+                "ALTER TABLE ngt_issued_receipts ADD COLUMN ngt_state_epoch INTEGER NOT NULL DEFAULT 0"
+            )
 
     def fetch_ngt_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""

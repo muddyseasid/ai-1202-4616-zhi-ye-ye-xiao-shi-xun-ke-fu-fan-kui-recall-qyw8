@@ -9,6 +9,7 @@
 - **零第三方依赖**：全程仅使用 Python 3.11 标准库（`sqlite3`、`http.server.ThreadingHTTPServer`、`dataclasses`、`argparse`、`unittest`），无需联网装包。
 - **持久化状态与版本传播**：内置 SQLite WAL 账本与原子 JSON 回执导出，维护 `lexicon`、`catalog`、`restriction`、`telemetry` 四维世代号。
 - **双形态交互**：提供结构化 CLI 子命令与 JSON HTTP API，内置 `sample_data/baseline_seed.json` 与 `sample_data/dirty_scenario.json`。
+- **M8 实验护栏与新课保护期**：按采样/到达双时点口径聚合 `control`/`treatment` 两臂曝光，SRM 卡方失衡或试验组退选率超限时当次即熔断、后续课表强制 `experiment_arm=control` 暂停原分流；晚到样本到达前不计护栏，`protection` 保护期曝光独立 cohort 不混入实验样本；保护期排位放大退选风险压制；熔断/复位推进状态纪元使上一状态回执核验拒绝；`--protection-compare` 或 `POST /api/v1/protection/compare` 用同一请求返回保护前后两份课表；新课全撤掉时复位评估返回空样本安全状态。
 
 ## 模块结构
 

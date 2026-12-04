@@ -3,6 +3,17 @@ from typing import Any, Dict, Tuple
 
 
 @dataclass(frozen=True)
+class NightCourseProtectionContext:
+    """保护期排位上下文：对窗口内可选新课施加更强的退选风险抑制系数。"""
+
+    ngt_active: bool = False
+    ngt_risk_amp: float = 2.0
+    ngt_suppress_threshold: float = 0.15
+    ngt_protected_ids: Tuple[str, ...] = field(default_factory=tuple)
+    ngt_window_end: Dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class NightCourseRankedEntry:
     course_id: str
     course_title: str
@@ -19,6 +30,10 @@ class NightCourseRankedEntry:
     ngt_qstart: int = -1
     ngt_qend: int = -1
     ngt_members: Tuple[str, ...] = field(default_factory=tuple)
+    ngt_protected: bool = False
+    ngt_risk_adjusted: float = 0.0
+    ngt_risk_suppressed: bool = False
+    ngt_protection_until: str = ""
 
     def serialize_ngt_entry(self) -> Dict[str, Any]:
         ngt_out: Dict[str, Any] = {
@@ -38,6 +53,14 @@ class NightCourseRankedEntry:
         }
         if self.ngt_exp_arm:
             ngt_out["assigned_arm"] = self.ngt_exp_arm
+        if self.ngt_protected:
+            ngt_out["protection"] = {
+                "protected": True,
+                "protection_until": self.ngt_protection_until,
+                "risk_adjusted_dropoff": round(self.ngt_risk_adjusted, 6),
+                "risk_suppressed": self.ngt_risk_suppressed,
+                "ranking_policy": "NGT_PROTECTION_RISK_SUPPRESSED",
+            }
         if self.ngt_quote:
             ngt_out["citation"] = {
                 "quote": self.ngt_quote,
